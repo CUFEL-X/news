@@ -2,8 +2,19 @@ import asyncio
 import httpx
 import feedparser
 from trafilatura import fetch_url, extract
+from datetime import datetime
 
 from news.db import init_db, save_news, news_exists
+
+
+def parse_published_time(published_parsed) -> datetime | None:
+    """将 feedparser 的 published_parsed (struct_time) 转换为 datetime"""
+    if published_parsed is None:
+        return None
+    try:
+        return datetime(*published_parsed[:6])
+    except Exception:
+        return None
 
 
 def get_full_content(url):
@@ -53,7 +64,7 @@ async def main(urls):
             if save_news(
                 url=news.link,
                 title=news.title,
-                published=getattr(news, "published", None),
+                published=parse_published_time(getattr(news, "published_parsed", None)),
                 content=full_content,
             ):
                 saved_count += 1

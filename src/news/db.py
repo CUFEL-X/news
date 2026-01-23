@@ -2,6 +2,8 @@ import psycopg2
 from psycopg2 import sql
 import os
 from dotenv import load_dotenv
+from datetime import datetime
+from typing import Optional
 
 load_dotenv()
 
@@ -28,7 +30,7 @@ def init_db():
                     id SERIAL PRIMARY KEY,
                     url VARCHAR(2048) UNIQUE NOT NULL,
                     title VARCHAR(1024) NOT NULL,
-                    published VARCHAR(256),
+                    published TIMESTAMP,
                     content TEXT,
                     fetched_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )
@@ -44,7 +46,7 @@ def init_db():
         conn.close()
 
 
-def save_news(url: str, title: str, published: str, content: str):
+def save_news(url: str, title: str, published: Optional[datetime], content: str):
     """保存新闻，如果 URL 已存在则忽略（实现去重）"""
     conn = get_connection()
     try:
