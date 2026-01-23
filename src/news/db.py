@@ -4,6 +4,7 @@ import os
 from dotenv import load_dotenv
 from datetime import datetime
 from typing import Optional
+import asyncio
 
 load_dotenv()
 
@@ -31,6 +32,7 @@ def init_db():
                     url VARCHAR(2048) UNIQUE NOT NULL,
                     title VARCHAR(1024) NOT NULL,
                     published TIMESTAMP,
+                    summary TEXT,
                     content TEXT,
                     fetched_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )
@@ -46,8 +48,39 @@ def init_db():
         conn.close()
 
 
-def save_news(url: str, title: str, published: Optional[datetime], content: str):
-    """保存新闻，如果 URL 已存在则忽略（实现去重）"""
+def update_summary(url: str, summary: str):
+    """更新新闻的摘要"""
+    conn = get_connection()
+    try:
+        with conn.cursor() as cur:
+            cur.execute("""
+                UPDATE news SET summary = %s WHERE url = %s
+            """, (summary, url))
+        conn.commit()
+        print(f"摘要已保存: {url}")
+    except Exception as e:
+        print(f"更新摘要失败: {e}")
+        conn.rollback()
+    finally:
+        conn.close()
+
+
+async def _generate_summary_task(url: str, content: str):
+    """后台任务：生成摘要并更新数据库"""
+    try:
+        from news.summarize import summarize_async
+        summary = await summarize_async(content)
+        update_summary(url, summary)
+    except Exception as e:
+        print(f"生成摘要失败 {url}: {e}")
+
+
+async def save_news(url: str, title: str, published: Optional[datetime], content: str):
+    """保存新闻，如果 URL 已存在则忽略（实现去重），并异步生成摘要
+
+    Returns:
+        tuple: (success: bool, summary_task: asyncio.Task | None)
+    """
     conn = get_connection()
     try:
         with conn.cursor() as cur:
@@ -57,11 +90,15 @@ def save_news(url: str, title: str, published: Optional[datetime], content: str)
                 ON CONFLICT (url) DO NOTHING
             """, (url, title, published, content))
         conn.commit()
-        return True
+
+        # 创建后台任务生成摘要，返回任务对象以便等待
+        summary_task = asyncio.create_task(_generate_summary_task(url, content))
+
+        return True, summary_task
     except Exception as e:
         print(f"保存新闻失败: {e}")
         conn.rollback()
-        return False
+        return False, None
     finally:
         conn.close()
 

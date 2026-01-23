@@ -52,6 +52,7 @@ async def main(urls):
         print(f"共搜集到 {len(all_news)} 条新闻（去重后）")
 
         saved_count = 0
+        summary_tasks = []
         for news in all_news:
             # 数据库层面再次去重
             if news_exists(news.link):
@@ -61,14 +62,22 @@ async def main(urls):
             print(f"获取: {news.title}")
             full_content = get_full_content(news.link)
 
-            if save_news(
+            success, summary_task = await save_news(
                 url=news.link,
                 title=news.title,
                 published=parse_published_time(getattr(news, "published_parsed", None)),
                 content=full_content,
-            ):
+            )
+            if success:
                 saved_count += 1
-                print(f"  已保存")
+                print(f"  已保存（摘要生成中...）")
+                if summary_task:
+                    summary_tasks.append(summary_task)
+
+        # 等待所有摘要生成完成
+        if summary_tasks:
+            print(f"\n等待 {len(summary_tasks)} 个摘要生成任务完成...")
+            await asyncio.gather(*summary_tasks, return_exceptions=True)
 
         print(f"\n成功保存 {saved_count} 条新闻到数据库")
 
