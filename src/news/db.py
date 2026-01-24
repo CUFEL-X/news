@@ -163,6 +163,39 @@ def get_news_by_time_range(
         conn.close()
 
 
+def get_news_by_id(news_id: int) -> Optional[Dict[str, Any]]:
+    """根据 ID 获取单条新闻
+
+    Args:
+        news_id: 新闻的数据库 ID
+
+    Returns:
+        新闻字典，如果不存在则返回 None
+    """
+    conn = get_connection()
+    try:
+        with conn.cursor() as cur:
+            cur.execute("""
+                SELECT id, url, title, published, summary, content, fetched_at
+                FROM news
+                WHERE id = %s
+            """, (news_id,))
+            row = cur.fetchone()
+            if row is None:
+                return None
+            return {
+                "id": row[0],
+                "url": row[1],
+                "title": row[2],
+                "published": row[3],
+                "summary": row[4],
+                "content": row[5],
+                "fetched_at": row[6],
+            }
+    finally:
+        conn.close()
+
+
 def count_news_by_time_range(start_time: datetime, end_time: datetime) -> int:
     """统计指定时间范围内的新闻数量（精确到秒）"""
     # 确保时间精确到秒（去掉微秒）
