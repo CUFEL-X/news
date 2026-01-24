@@ -2,8 +2,8 @@ import psycopg2
 from psycopg2 import sql
 import os
 from dotenv import load_dotenv
-from datetime import datetime
-from typing import Optional
+from datetime import datetime, timedelta
+from typing import Optional, List, Dict, Any
 import asyncio
 
 load_dotenv()
@@ -112,3 +112,74 @@ def news_exists(url: str) -> bool:
             return cur.fetchone() is not None
     finally:
         conn.close()
+
+
+def get_news_by_time_range(
+    start_time: datetime,
+    end_time: datetime,
+    limit: int = 100,
+    offset: int = 0
+) -> List[Dict[str, Any]]:
+    """获取指定时间范围内的新闻数据
+
+    Args:
+        start_time: 开始时间（精确到秒）
+        end_time: 结束时间（精确到秒）
+        limit: 返回记录数量限制，默认 100
+        offset: 偏移量，用于分页，默认 0
+
+    Returns:
+        新闻字典列表，包含 id, url, title, published, summary, content, fetched_at
+    """
+    # 确保时间精确到秒（去掉微秒）
+    start_time = start_time.replace(microsecond=0)
+    end_time = end_time.replace(microsecond=0)
+
+    conn = get_connection()
+    try:
+        with conn.cursor() as cur:
+            cur.execute("""
+                SELECT id, url, title, published, summary, content, fetched_at
+                FROM news
+                WHERE published IS NOT NULL
+                  AND published BETWEEN %s AND %s
+                ORDER BY published DESC
+                LIMIT %s OFFSET %s
+            """, (start_time, end_time, limit, offset))
+            rows = cur.fetchall()
+            return [
+                {
+                    "id": row[0],
+                    "url": row[1],
+                    "title": row[2],
+                    "published": row[3],
+                    "summary": row[4],
+                    "content": row[5],
+                    "fetched_at": row[6],
+                }
+                for row in rows
+            ]
+    finally:
+        conn.close()
+
+
+def count_news_by_time_range(start_time: datetime, end_time: datetime) -> int:
+    """统计指定时间范围内的新闻数量（精确到秒）"""
+    # 确保时间精确到秒（去掉微秒）
+    start_time = start_time.replace(microsecond=0)
+    end_time = end_time.replace(microsecond=0)
+
+    conn = get_connection()
+    try:
+        with conn.cursor() as cur:
+            cur.execute("""
+                SELECT COUNT(*) FROM news
+                WHERE published IS NOT NULL
+                  AND published BETWEEN %s AND %s
+            """, (start_time, end_time))
+            return cur.fetchone()[0]
+    finally:
+        conn.close()
+        
+
+

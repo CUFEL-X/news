@@ -1,10 +1,12 @@
+import toml
 import asyncio
 import httpx
 import feedparser
 from trafilatura import fetch_url, extract
 from datetime import datetime
 
-from news.db import init_db, save_news, news_exists
+from news.db import init_db, save_news, news_exists, get_news_by_time_range
+from datetime import timedelta
 
 
 def parse_published_time(published_parsed) -> datetime | None:
@@ -33,7 +35,9 @@ async def fetch_feed(client, url):
         return []
 
 
-async def main(urls):
+async def get_save_news():
+    urls = toml.load("config.toml")["rss_urls"]
+    
     # 初始化数据库
     init_db()
 
@@ -81,14 +85,12 @@ async def main(urls):
 
         print(f"\n成功保存 {saved_count} 条新闻到数据库")
 
-
-urls = [
-    "https://www.cbsnews.com/latest/rss/main",
-    "https://www.cbsnews.com/latest/rss/us",
-    "https://www.cbsnews.com/latest/rss/politics",
-    "https://www.cbsnews.com/latest/rss/world",
-    "https://www.cbsnews.com/latest/rss/technology",
-    "https://www.cbsnews.com/latest/rss/moneywatch",
-    "https://www.cbsnews.com/latest/rss/space",
-]
-asyncio.run(main(urls))
+if __name__ == "__main__":
+    asyncio.run(get_save_news())
+    res = get_news_by_time_range(
+        datetime.now() - timedelta(days=1),
+        datetime.now(),
+    )
+    for news in res:
+        output = f"{news['id']} 摘要: {news['summary']}"
+        print(output)
