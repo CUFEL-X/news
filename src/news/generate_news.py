@@ -23,7 +23,7 @@ system_prompt = """
 
 <id> 摘要: <摘要内容>
 
-请你从中摘取对于投资者来说最重要的20条新闻,并以新闻ID列表的形式返回
+请你从中摘取对于投资者来说最重要的10条新闻,并以新闻ID列表的形式返回
 """
 
 agent = create_agent(
@@ -66,7 +66,8 @@ def generate_morning_brief(news_ids: list[int]) -> str:
         if news:
             title = news["title"]
             url = news["url"]
-            lines.append(f"- [{title}]({url})")
+            summary = news["summary"]
+            lines.append(f"## [{title}]({url}) \n {summary} \n")
     return "\n".join(lines)
 
 if __name__ == "__main__":
