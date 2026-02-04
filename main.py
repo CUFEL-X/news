@@ -10,10 +10,12 @@ from news.generate_news import select_news, generate_morning_brief
 from news.send import send_post
 from datetime import datetime, timedelta
 import asyncio
+from apscheduler.schedulers.blocking import BlockingScheduler
 
 load_dotenv()
 
-def main():
+
+def job():
     init_db()
     asyncio.run(get_save_news())
     res = get_news_by_time_range(
@@ -24,11 +26,20 @@ def main():
     for news in res:
         summaries += f"{news['id']} 摘要: {news['summary']}\n"
     selected_ids = select_news(summaries)
-    # print(summaries)
     chat_id = os.getenv("GROUP_CHAT_ID")
     post = "# 今日要闻：\n\n" + generate_morning_brief(selected_ids)
-    # send_message(text, open_id)
     send_post(post, chat_id)
+
+
+def main():
+    scheduler = BlockingScheduler()
+    scheduler.add_job(job, 'cron', hour=8, minute=0)
+    print("服务启动，等待每天早上 8 点执行...")
+    try:
+        scheduler.start()
+    except (KeyboardInterrupt, SystemExit):
+        pass
+
 
 if __name__ == "__main__":
     main()

@@ -18,5 +18,18 @@ services:
       timeout: 5s
       retries: 5
 
+  # news:
+  #   build: .
+  #   container_name: news_morning
+  #   depends_on:
+  #     postgres:
+  #       condition: service_healthy
+  #   environment:
+  #     - DATABASE_URL=postgresql://${PSQL_USER}:${PSQL_PASSWORD}@postgres:5432/${PSQL_DATABASE}
+  #     - OPENAI_API_KEY=${OPENAI_API_KEY}
+  #     - APP_ID=${APP_ID}
+  #     - APP_SECRET=${APP_SECRET}
+  #     - GROUP_CHAT_ID=${GROUP_CHAT_ID}
+
 volumes:
   postgres_data:

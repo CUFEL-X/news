@@ -70,7 +70,7 @@ def generate_morning_brief(news_ids: list[int]) -> str:
             lines.append(f"## [{title}]({url}) \n {summary} \n")
     return "\n".join(lines)
 
-if __name__ == "__main__":
+def main():
     from news.get_news import get_save_news
     from datetime import datetime, timedelta
     import asyncio
@@ -89,3 +89,7 @@ if __name__ == "__main__":
     morning_brief = generate_morning_brief(selected_ids)
     print("\n生成的早报内容:\n")
     print(morning_brief)
+
+
+if __name__ == "__main__":
+    main()
