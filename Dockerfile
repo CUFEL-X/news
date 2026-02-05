@@ -9,7 +9,7 @@ ENV UV_COMPILE_BYTECODE=1
 COPY pyproject.toml uv.lock ./
 
 # 同步依赖
-RUN uv sync --frozen --no-install-project
+RUN uv sync
 
 # 复制项目代码
 COPY . .
