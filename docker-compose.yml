@@ -25,6 +25,11 @@ services:
       postgres:
         condition: service_healthy
     environment:
+      - PSQL_HOST=postgres
+      - PSQL_PORT=5432
+      - PSQL_DATABASE=${PSQL_DATABASE}
+      - PSQL_USER=${PSQL_USER}
+      - PSQL_PASSWORD=${PSQL_PASSWORD}
       - DATABASE_URL=postgresql://${PSQL_USER}:${PSQL_PASSWORD}@postgres:5432/${PSQL_DATABASE}
       - DASHSCOPE_API_KEY=${DASHSCOPE_API_KEY}
       - APP_ID=${APP_ID}
