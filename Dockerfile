@@ -1,10 +1,20 @@
-FROM python:3.12-slim
+FROM ghcr.io/astral-sh/uv:python3.12-bookworm-slim
 
 WORKDIR /app
 
-COPY pyproject.toml README.md ./
-RUN pip install --no-cache-dir -e .
+# 启用 uv 的编译模式
+ENV UV_COMPILE_BYTECODE=1
 
+# 复制依赖文件
+COPY pyproject.toml uv.lock ./
+
+# 同步依赖
+RUN uv sync --frozen --no-install-project
+
+# 复制项目代码
 COPY . .
 
-CMD ["python", "main.py"]
+# 安装项目本身
+RUN uv sync --frozen
+
+CMD ["uv", "run", "main.py"]
